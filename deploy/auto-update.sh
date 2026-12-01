@@ -98,6 +98,15 @@ if ! tar -xzf "$PKG" -C /tmp/vd-auto; then
   exit 1
 fi
 
+# 部署包必须自带版本文件，并且与通道版本一致；否则宁可不动线上。
+# 历史上曾因为旧的 vrcdog-deploy.tgz 被当成新版本发布，导致 6.1.12 被回退到 6.1.5。
+PKGV=$(cat /tmp/vd-auto/version.txt 2>/dev/null | tr -d '\r\n' || true)
+if [ "$PKGV" != "$V" ]; then
+  log "部署包版本不匹配（包=${PKGV:-缺失} 通道=$V），拒绝部署"
+  rm -rf /tmp/vd-auto
+  exit 1
+fi
+
 cd /opt/VRCDog || exit 1
 mkdir -p vrcdog-server/bin
 if [ -f "$BIN" ]; then
